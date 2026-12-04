@@ -18,20 +18,11 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             return defaultValue
         }
 
+        // Tabs live in the vertical sidenav, so titlebar tabs fall back to the transparent titlebar.
         let nib = switch config.macosTitlebarStyle {
         case .native: "Terminal"
         case .hidden: "TerminalHiddenTitlebar"
-        case .transparent: "TerminalTransparentTitlebar"
-        case .tabs:
-#if compiler(>=6.2)
-            if #available(macOS 26.0, *) {
-                "TerminalTabsTitlebarTahoe"
-            } else {
-                "TerminalTabsTitlebarVentura"
-            }
-#else
-            "TerminalTabsTitlebarVentura"
-#endif
+        case .transparent, .tabs: "TerminalTransparentTitlebar"
         }
 
         return nib
@@ -593,6 +584,8 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
     /// changes, when a window is closed, and when tabs are reordered
     /// with the mouse.
     func relabelTabs() {
+        SidenavState.shared.refresh()
+
         // We only listen for frame changes if we have more than 1 window,
         // otherwise the accessory view doesn't matter.
         tabListenForFrame = window?.tabbedWindows?.count ?? 0 > 1
@@ -652,6 +645,7 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
     private func syncAppearance(_ surfaceConfig: Ghostty.SurfaceView.DerivedConfig) {
         // Let our window handle its own appearance
         guard let window = window as? TerminalWindow else { return }
+        defer { SidenavState.shared.refresh() }
 
         // Sync our zoom state for splits
         window.surfaceIsZoomed = surfaceTree.isZoomed
@@ -1496,6 +1490,10 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
                 return
             }
         }
+    }
+
+    @IBAction func toggleSidenav(_ sender: Any?) {
+        SidenavState.shared.isCollapsed.toggle()
     }
 
     @IBAction func toggleGhosttyFullScreen(_ sender: Any?) {

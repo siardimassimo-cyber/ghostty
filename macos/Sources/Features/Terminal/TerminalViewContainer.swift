@@ -5,6 +5,7 @@ import SwiftUI
 /// Modifying `NSThemeFrame` can sometimes be unpredictable.
 class TerminalViewContainer: NSView {
     private let terminalView: NSView
+    private let sidenavController: SidenavSplitViewController
 
     /// Background color applied with glass effect
     private(set) var glassEffectView: NSView?
@@ -24,6 +25,7 @@ class TerminalViewContainer: NSView {
 
     init<Root: View>(@ViewBuilder rootView: () -> Root) {
         self.terminalView = NSHostingView(rootView: rootView())
+        self.sidenavController = SidenavSplitViewController(terminalView: terminalView)
         super.init(frame: .zero)
         setup()
     }
@@ -40,26 +42,28 @@ class TerminalViewContainer: NSView {
     var initialContentSize: NSSize?
 
     override var intrinsicContentSize: NSSize {
-        let hostingSize = terminalView.intrinsicContentSize
+        var hostingSize = terminalView.intrinsicContentSize
         // The hosting view returns a valid size once SwiftUI has laid out
         // with the correct idealWidth/idealHeight. Before that (when
         // @FocusedValue hasn't propagated), it returns a tiny default.
         // Fall back to initialContentSize in that case.
         if let initialContentSize,
            hostingSize.width < initialContentSize.width || hostingSize.height < initialContentSize.height {
-            return initialContentSize
+            return NSSize(width: initialContentSize.width + sidenavController.sidebarWidth, height: initialContentSize.height)
         }
+        hostingSize.width += sidenavController.sidebarWidth
         return hostingSize
     }
 
     private func setup() {
-        addSubview(terminalView)
-        terminalView.translatesAutoresizingMaskIntoConstraints = false
+        let splitView = sidenavController.view
+        addSubview(splitView)
+        splitView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            terminalView.topAnchor.constraint(equalTo: topAnchor),
-            terminalView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            terminalView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            terminalView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            splitView.topAnchor.constraint(equalTo: topAnchor),
+            splitView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            splitView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            splitView.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
     }
 
@@ -195,7 +199,7 @@ extension TerminalViewContainer {
             return nil
         }
         let effectView = TerminalGlassView(topOffset: -themeFrameView.safeAreaInsets.top)
-        addSubview(effectView, positioned: .below, relativeTo: terminalView)
+        addSubview(effectView, positioned: .below, relativeTo: sidenavController.view)
         NSLayoutConstraint.activate([
             effectView.topAnchor.constraint(equalTo: topAnchor),
             effectView.leadingAnchor.constraint(equalTo: leadingAnchor),

@@ -334,6 +334,11 @@
                                 </connections>
                             </menuItem>
                             <menuItem isSeparatorItem="YES" id="L3L-I8-sqk"/>
+                            <menuItem title="Toggle Sidenav" keyEquivalent="b" id="SdN-av-T0g">
+                                <connections>
+                                    <action selector="toggleSidenav:" target="-1" id="SdN-av-A0c"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Command Palette" id="et6-de-Mh7">
                                 <modifierMask key="keyEquivalentModifierMask"/>
                                 <connections>

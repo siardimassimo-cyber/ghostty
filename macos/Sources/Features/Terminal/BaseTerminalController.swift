@@ -97,6 +97,9 @@ class BaseTerminalController: NSWindowController,
     /// Cancellable for aggregating bell state across all surfaces in this controller.
     private var bellStateCancellable: AnyCancellable?
 
+    /// Redraws the sidenav when any surface in this controller changes its working directory.
+    private var sidenavPwdCancellable: AnyCancellable?
+
     /// Cancellable for clipboard confirmation requests from surfaces in this controller.
     private var clipboardConfirmationCancellable: AnyCancellable?
 
@@ -156,6 +159,8 @@ class BaseTerminalController: NSWindowController,
         // Setup our bell state for the window
         setupBellNotificationPublisher()
         setupClipboardConfirmationPublisher()
+        sidenavPwdCancellable = surfaceValuesPublisher(valueKeyPath: \.pwd, publisherKeyPath: \.$pwd)
+            .sink { _ in SidenavState.shared.refresh() }
 
         // Setup our notifications for behaviors
         let center = NotificationCenter.default
@@ -343,6 +348,7 @@ class BaseTerminalController: NSWindowController,
             focusedSurface = nil
         }
         syncSurfaceTreeOcclusionState()
+        SidenavState.shared.refresh()
     }
 
     /// Update all surfaces with the focus state. This ensures that libghostty has an accurate view about
@@ -915,6 +921,7 @@ class BaseTerminalController: NSWindowController,
 
     private func applyTitleToWindow() {
         guard let window else { return }
+        defer { SidenavState.shared.refresh() }
 
         if let titleOverride {
             window.title = computeTitle(
@@ -1699,6 +1706,7 @@ extension BaseTerminalController {
             .sink { [weak self] hasBell in
                 guard let self else { return }
                 bell = hasBell
+                SidenavState.shared.refresh()
                 NotificationCenter.default.post(
                     name: .terminalWindowBellDidChangeNotification,
                     object: self,
