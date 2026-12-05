@@ -1011,6 +1011,23 @@ class AppDelegate: NSObject,
         // UpdateSimulator.happyPath.simulate(with: updateViewModel)
     }
 
+    @IBAction func installClaudeHooks(_ sender: Any?) {
+        let alert = NSAlert()
+        do {
+            guard let script = Bundle.main.path(forResource: SidenavClaudeHooks.scriptName, ofType: nil) else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            try SidenavClaudeHooks.install(scriptPath: script)
+            alert.messageText = "Claude Code Hooks Installed"
+            alert.informativeText = "Restart any running Claude Code sessions to see their status in the sidenav."
+        } catch {
+            alert.alertStyle = .warning
+            alert.messageText = "Could Not Install Claude Code Hooks"
+            alert.informativeText = error.localizedDescription
+        }
+        alert.runModal()
+    }
+
     @IBAction func newWindow(_ sender: Any?) {
         _ = TerminalController.newWindow(ghostty)
     }

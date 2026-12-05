@@ -93,6 +93,12 @@
                                     <action selector="checkForUpdates:" target="bbz-4X-AYv" id="z2n-lC-48f"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Install Claude Code Hooks" id="CcH-in-M1t">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <connections>
+                                    <action selector="installClaudeHooks:" target="bbz-4X-AYv" id="CcH-in-A1c"/>
+                                </connections>
+                            </menuItem>
                             <menuItem isSeparatorItem="YES" id="VOq-y0-SEH"/>
                             <menuItem title="Preferences…" keyEquivalent="," id="BOF-NM-1cW">
                                 <connections>

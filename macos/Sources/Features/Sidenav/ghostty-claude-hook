@@ -1,15 +1,8 @@
 #!/bin/sh
-# Claude Code hook that reports session state to the Ghostty sidenav. Wire it to the
-# SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest,
-# Notification and Stop events in ~/.claude/settings.json, one entry per event:
-#
-#   "hooks": {
-#     "Stop": [{ "hooks": [{ "type": "command", "command": "/path/to/ghostty-claude-hook", "timeout": 5 }] }],
-#     ...
-#   }
-#
-# Outside a Ghostty sidenav pane it exits at once, so it is safe to keep globally. It always
-# exits 0 so it can never block Claude.
+# Claude Code hook that reports session state to the Ghostty sidenav. Ships inside the app;
+# Ghostty > Install Claude Code Hooks registers it in ~/.claude/settings.json
+# (SidenavClaudeHooks.swift). Outside a Ghostty sidenav pane it exits at once, so it is safe
+# to keep globally. It always exits 0 so it can never block Claude.
 
 [ -n "$GHOSTTY_SIDENAV_SOCKET" ] && [ -n "$GHOSTTY_SIDENAV_SURFACE_ID" ] || exit 0
 
