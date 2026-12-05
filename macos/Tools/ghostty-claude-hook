@@ -1,0 +1,56 @@
+#!/bin/sh
+# Claude Code hook that reports session state to the Ghostty sidenav. Wire it to the
+# SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest,
+# Notification and Stop events in ~/.claude/settings.json, one entry per event:
+#
+#   "hooks": {
+#     "Stop": [{ "hooks": [{ "type": "command", "command": "/path/to/ghostty-claude-hook", "timeout": 5 }] }],
+#     ...
+#   }
+#
+# Outside a Ghostty sidenav pane it exits at once, so it is safe to keep globally. It always
+# exits 0 so it can never block Claude.
+
+[ -n "$GHOSTTY_SIDENAV_SOCKET" ] && [ -n "$GHOSTTY_SIDENAV_SURFACE_ID" ] || exit 0
+
+input=$(cat)
+
+# First top-level string value of a key. Keys inside nested strings are escaped (\"key\")
+# so they do not match.
+field() {
+  printf '%s' "$input" | grep -o "\"$1\" *: *\"[^\"]*\"" | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/'
+}
+
+case "$(field hook_event_name)" in
+  SessionStart | Stop) status=idle ;;
+  UserPromptSubmit | PostToolUse) status=running ;;
+  PermissionRequest) status=waiting ;;
+  PreToolUse)
+    [ "$(field tool_name)" = AskUserQuestion ] && status=waiting || status=running ;;
+  Notification)
+    case "$(field notification_type)" in
+      idle_prompt) status=idle ;;
+      permission_prompt | elicitation_dialog) status=waiting ;;
+      *) exit 0 ;;
+    esac ;;
+  SessionEnd) status=hidden ;;
+  *) exit 0 ;;
+esac
+
+# Claude's pid, so Ghostty clears the dot if it dies without SessionEnd: the first
+# ancestor that is not the shell Claude runs this hook through.
+pid=$PPID
+while :; do
+  case "$(ps -o comm= -p "$pid" 2>/dev/null)" in
+    sh | */sh | bash | */bash | zsh | */zsh | dash | */dash) ;;
+    *) break ;;
+  esac
+  parent=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')
+  [ -n "$parent" ] && [ "$parent" -gt 1 ] || break
+  pid=$parent
+done
+
+printf '{"surface_id":"%s","status":"%s","pid":%d}\n' \
+  "$GHOSTTY_SIDENAV_SURFACE_ID" "$status" "$pid" |
+  nc -U -w 1 "$GHOSTTY_SIDENAV_SOCKET" >/dev/null 2>&1
+exit 0

@@ -23,7 +23,7 @@ struct SidenavView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     Picker("Sidenav Pane", selection: $state.pane) {
-                        Text("Tabs").tag(SidenavState.tabsPane)
+                        Text("Paths").tag(SidenavState.tabsPane)
                         ForEach(SidenavState.extensions) { Text($0.title).tag($0.id) }
                     }
                     .pickerStyle(.segmented)
@@ -34,8 +34,8 @@ struct SidenavView: View {
                 Button { current?.newTab(nil) } label: {
                     Image(systemName: "plus")
                 }
-                .help("New Tab")
-                .accessibilityLabel("New Tab")
+                .help("New Section")
+                .accessibilityLabel("New Section")
                 Button { state.isCollapsed = true } label: {
                     Image(systemName: "sidebar.left")
                 }
@@ -94,8 +94,20 @@ private struct SidenavRow: View {
         return "Tab \(index)"
     }
 
+    private var claudeStatus: SidenavState.ClaudeStatus? {
+        state.claudeStatus(for: controller.surfaceTree.map(\.id))
+    }
+
     var body: some View {
         HStack(spacing: 8) {
+            if let claudeStatus {
+                Circle()
+                    .fill(claudeStatus.color)
+                    .frame(width: 8, height: 8)
+                    .help(claudeStatus.label)
+                    .accessibilityLabel(claudeStatus.label)
+            }
+
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .lineLimit(1)

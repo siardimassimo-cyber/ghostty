@@ -384,7 +384,11 @@ extension Ghostty {
             ) { [weak self] event in self?.localEventHandler(event) }
 
             // Setup our surface. This will also initialize all the terminal IO.
-            let surface_cfg = baseConfig ?? SurfaceConfiguration()
+            var surface_cfg = baseConfig ?? SurfaceConfiguration()
+            if let socket = SidenavHookServer.shared.socketPath {
+                surface_cfg.environmentVariables[SidenavHookServer.socketEnv] = socket
+                surface_cfg.environmentVariables[SidenavHookServer.surfaceEnv] = id.uuidString
+            }
             let surface = surface_cfg.withCValue(view: self) { surface_cfg_c in
                 ghostty_surface_new(app, &surface_cfg_c)
             }
